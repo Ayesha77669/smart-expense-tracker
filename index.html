@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartLedger - Expense Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkBg: '#0b1120',
+                        glass: 'rgba(255, 255, 255, 0.03)',
+                        glassHover: 'rgba(255, 255, 255, 0.06)',
+                        glassBorder: 'rgba(255, 255, 255, 0.08)'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/styles.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="bg-darkBg text-slate-200 min-h-screen font-sans antialiased overflow-x-hidden selection:bg-indigo-500/30">
+
+    <!-- Ambient Glow Backgrounds -->
+    <div
+        class="fixed top-[-20%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-600/20 blur-[150px] pointer-events-none z-[-1]">
+    </div>
+    <div
+        class="fixed bottom-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-blue-600/10 blur-[150px] pointer-events-none z-[-1]">
+    </div>
+
+    <div class="flex flex-col md:flex-row min-h-screen relative z-10">
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+        <!-- Sidebar -->
+        <aside
+            class="w-full md:w-64 glass-card border-r border-glassBorder md:min-h-screen flex flex-col p-6 m-4 md:m-0 rounded-2xl md:rounded-none z-20">
+            <div class="flex items-center gap-3 mb-10">
+                <div
+                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-wallet text-white"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight text-white">SmartLedger</h1>
+            </div>
+
+            <nav class="flex-1 space-y-2">
+                <a href="#"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl bg-glassHover border border-glassBorder text-white transition-all shadow-sm">
+                    <i class="fa-solid fa-chart-pie w-5 text-center text-indigo-400"></i>
+                    <span class="font-medium text-sm">Dashboard</span>
+                </a>
+                <a href="#"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-glass transition-all">
+                    <i class="fa-solid fa-receipt w-5 text-center"></i>
+                    <span class="font-medium text-sm">All Expenses</span>
+                </a>
+            </nav>
+
+            <div class="mt-auto pt-6 border-t border-glassBorder">
+                <div class="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-center">
+                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-400 mb-2"></i>
+                    <p class="text-xs text-indigo-200">AI Auto-Categorization is Active</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-4 md:p-8 overflow-y-auto w-full max-w-7xl mx-auto z-10">
+
+            <header class="flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold text-white mb-1 tracking-tight">Overview</h2>
+                    <p class="text-slate-400 text-sm">Track and manage your expenses intelligently.</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div id="connectionIndicator"
+                        class="flex items-center gap-2 px-3 py-1.5 rounded-full glass-card text-xs font-medium border transition-colors shadow-sm cursor-help"
+                        title="To use cloud sync, configure Supabase credentials in src/supabase.js">
+                        <div id="connectionDot" class="w-2 h-2 rounded-full"></div>
+                        <span id="connectionText">Checking...</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Widgets -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Total Balance -->
+                <div
+                    class="glass-card p-6 rounded-2xl relative overflow-hidden group border border-glassBorder shadow-lg hover:border-indigo-500/30 transition-colors">
+                    <div
+                        class="absolute -right-4 -bottom-4 p-4 opacity-[0.03] transform group-hover:scale-110 transition-transform duration-500">
+                        <i class="fa-solid fa-indian-rupee-sign text-9xl"></i>
+                    </div>
+                    <p class="text-slate-400 text-sm font-medium mb-2 uppercase tracking-wide">Total Expenses</p>
+                    <h3 class="text-4xl font-bold text-white tracking-tight" id="totalExpensesAmount">₹0.00</h3>
+
+                </div>
+
+                <!-- AI Insight Widget -->
+                <div
+                    class="glass-card p-5 rounded-2xl md:col-span-2 relative overflow-hidden flex flex-col justify-center border border-glassBorder shadow-lg">
+                    <div class="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-transparent"></div>
+                    <div class="flex items-start gap-4 relative z-10">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center shrink-0 shadow-inner">
+                            <i class="fa-solid fa-robot text-purple-400 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-medium mb-1 flex items-center gap-2">
+                                Smart Insight
+                                <span
+                                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 uppercase tracking-wider border border-purple-500/20">Beta</span>
+                            </h4>
+                            <p class="text-slate-300 text-sm leading-relaxed" id="aiInsightText">
+                                Loading insights...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Layout: Form + Chart/Table -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+                <!-- Add Expense Form -->
+                <div class="lg:col-span-1">
+                    <div class="glass-card p-6 rounded-2xl border border-glassBorder shadow-xl sticky top-8">
+                        <h3 class="text-lg font-bold text-white mb-5 flex items-center gap-2">
+                            <div class="bg-indigo-500/20 p-1.5 rounded-lg"><i
+                                    class="fa-solid fa-plus text-indigo-400 text-sm"></i></div> New Expense
+                        </h3>
+
+                        <form id="expenseForm" class="space-y-4">
+                            <div>
+                                <label
+                                    class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Title</label>
+                                <input type="text" id="expTitle" required placeholder="e.g., Netflix Subscription"
+                                    class="w-full bg-darkBg/60 border border-glassBorder rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all placeholder:text-slate-600 shadow-inner">
+                                <p class="text-[10px] text-indigo-400/80 mt-1.5 flex items-center gap-1"><i
+                                        class="fa-solid fa-bolt text-amber-400"></i> Auto-categorization applied</p>
+                            </div>
+
+                            <div class="flex gap-3">
+                                <div class="w-1/3">
+                                    <label
+                                        class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Currency</label>
+                                    <div class="relative">
+                                        <select id="expCurrency"
+                                            class="w-full bg-darkBg/60 border border-glassBorder rounded-xl pl-3 pr-8 py-3 text-white focus:outline-none focus:border-indigo-500 appearance-none shadow-inner text-sm">
+                                            <option value="INR">INR (₹)</option>
+                                            <option value="USD">USD ($)</option>
+                                            <option value="EUR">EUR (€)</option>
+                                        </select>
+                                        <i
+                                            class="fa-solid fa-chevron-down absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-1">
+                                    <label
+                                        class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Amount</label>
+                                    <input type="number" id="expAmount" required min="0.01" step="0.01"
+                                        placeholder="0.00"
+                                        class="w-full bg-darkBg/60 border border-glassBorder rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all shadow-inner">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label
+                                    class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Date</label>
+                                <input type="date" id="expDate" required
+                                    class="w-full bg-darkBg/60 border border-glassBorder rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition-all shadow-inner text-sm [color-scheme:dark]">
+                            </div>
+
+                            <div>
+                                <label
+                                    class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider flex justify-between">
+                                    <span>Category</span>
+                                    <span class="text-slate-500 lowercase normal-case">(optional override)</span>
+                                </label>
+                                <div class="relative">
+                                    <select id="expCategory"
+                                        class="w-full bg-darkBg/60 border border-glassBorder rounded-xl pl-4 pr-8 py-3 text-white focus:outline-none focus:border-indigo-500 transition-all shadow-inner text-sm appearance-none">
+                                        <option value="Auto">✨ Auto-Predict</option>
+                                        <option value="Food & Dining">Food & Dining</option>
+                                        <option value="Transport">Transport</option>
+                                        <option value="Shopping">Shopping</option>
+                                        <option value="Entertainment">Entertainment</option>
+                                        <option value="Utilities">Utilities</option>
+                                        <option value="Subscriptions">Subscriptions</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <i
+                                        class="fa-solid fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <div class="pt-2">
+                                <button type="submit"
+                                    class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3.5 px-4 rounded-xl transition-all shadow-[0_0_15px_rgba(79,70,229,0.3)] hover:shadow-[0_0_25px_rgba(79,70,229,0.5)] flex items-center justify-center gap-2 group transform active:scale-[0.98]">
+                                    <span>Add Expense</span>
+                                    <i
+                                        class="fa-solid fa-check opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all"></i>
+                                </button>
+                                <div class="text-center mt-3">
+                                    <span
+                                        class="text-[10px] text-slate-500 font-medium bg-darkBg/50 border border-glassBorder px-2 py-1 rounded inline-flex items-center gap-1"><i
+                                            class="fa-regular fa-keyboard"></i> Ctrl + Enter to save</span>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Chart & Controls -->
+                <div class="lg:col-span-2 flex flex-col gap-6">
+
+                    <div class="glass-card p-5 rounded-2xl border border-glassBorder shadow-lg">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                            <h3 class="text-lg font-bold text-white">Expense Analytics</h3>
+                            <!-- Filters -->
+                            <div class="flex gap-2">
+                                <div class="relative">
+                                    <select id="filterCategory"
+                                        class="px-3 py-1.5 pr-8 text-xs bg-darkBg/60 border border-glassBorder rounded-lg text-slate-300 focus:outline-none appearance-none hover:border-slate-600 transition-colors">
+                                        <option value="All">All Categories</option>
+                                        <option value="Food & Dining">Food & Dining</option>
+                                        <option value="Transport">Transport</option>
+                                        <option value="Shopping">Shopping</option>
+                                        <option value="Entertainment">Entertainment</option>
+                                        <option value="Utilities">Utilities</option>
+                                        <option value="Subscriptions">Subscriptions</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <i
+                                        class="fa-solid fa-chevron-down absolute right-2.5 top-1/2 transform -translate-y-1/2 text-slate-500 text-[10px] pointer-events-none"></i>
+                                </div>
+                                <div class="relative shadow-sm">
+                                    <input type="month" id="filterMonth"
+                                        class="px-3 py-1.5 text-xs bg-darkBg/60 border border-glassBorder rounded-lg text-slate-300 focus:outline-none [color-scheme:dark] hover:border-slate-600 transition-colors">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="h-[260px] w-full relative">
+                            <canvas id="expenseChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Recent Expenses Table -->
+                    <div
+                        class="glass-card p-5 rounded-2xl border border-glassBorder flex-1 shadow-lg overflow-hidden flex flex-col min-h-[300px]">
+                        <h3 class="text-lg font-bold text-white mb-4">Recent Entries</h3>
+                        <div class="overflow-x-auto flex-1 custom-scrollbar -mx-5 px-5">
+                            <table class="w-full text-left border-collapse min-w-[500px]">
+                                <thead>
+                                    <tr
+                                        class="text-xs font-medium tracking-wider text-slate-400 border-b border-glassBorder uppercase">
+                                        <th class="pb-3 pt-1">Expense Detail</th>
+                                        <th class="pb-3 pt-1">Category</th>
+                                        <th class="pb-3 pt-1">Date</th>
+                                        <th class="pb-3 pt-1 text-right">Amount</th>
+                                        <th class="pb-3 pt-1 text-center w-16"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenseTableBody" class="divide-y divide-glassBorder/40">
+                                    <!-- Rows populated by JS -->
+                                </tbody>
+                            </table>
+                            <div id="emptyState"
+                                class="hidden flex-col items-center justify-center py-16 text-slate-400">
+                                <div
+                                    class="w-16 h-16 rounded-full bg-slate-800/50 flex items-center justify-center mb-4 border border-glassBorder">
+                                    <i class="fa-solid fa-receipt text-2xl opacity-50"></i>
+                                </div>
+                                <p class="text-sm font-medium text-slate-300">No expenses found</p>
+                                <p class="text-xs text-slate-500 mt-1">Add your first expense to get started</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <!-- Scripts -->
+    <script src="src/supabase.js"></script>
+    <script src="src/ai-engine.js"></script>
+    <script src="src/app.js"></script>
+</body>
+
+</html>
